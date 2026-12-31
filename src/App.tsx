@@ -1,3 +1,7 @@
+import leaf from 'leaflet'
+import {Marker,Polyline,Tooltip} from 'react-leaflet'
+import {parse,lookup,Result} from './search'
+import {useGps} from './gps'
 import {useState as state,useMemo,useEffect,useRef,ReactNode} from 'react'
 import {Flame,MapPinned,Settings,Ruler,Download,LocateFixed,Layers,Plus,Minus,X,Navigation,SlidersHorizontal,Search,ChevronUp,Share2,Copy,ChevronDown,MapPin} from 'lucide-react'
 import type L from 'leaflet'
@@ -28,7 +32,42 @@ const layers=<>{check('show','消防栓')}{check('range','搜尋範圍')}{check(
 const filters=<>{select('消防栓型式',types,s.t,t=>set({t}))}{select('行政區',['',...Object.keys(meta.coverage).sort()],district,D)}<p>唯一來源 • 臺北自來水事業處</p>{num('r','自訂半徑（公尺）',1)}</>
 const tools=<div className="float tools">{[Layers,Plus,Minus,MapPin].map((Icon,i)=><button key={i} aria-label={['圖層','放大','縮小','回搜尋中心'][i]} onClick={()=>[()=>M('圖層'),()=>map?.zoomIn(),()=>map?.zoomOut(),()=>map?.setView(center,s.zoom)][i]()}><Icon/></button>)}</div>
 const mode=measure?2:fire||placing?1:0
-// logic
+const [time,Time]=state(''),[results,Results]=state<Result[]>([]),[matches,Matches]=state<H[]>([]),[address,Address]=state(''),[query,Query]=state('')
+const focus=useRef(false)
+const watch=useGps(s.track,p=>{
+const loc:P=[p.coords.latitude,p.coords.longitude]
+G(loc);A(p.coords.accuracy);Time(new Date(p.timestamp).toLocaleTimeString());Msg('')
+if(focus.current&&!fire)map?.setView(loc,s.zoom)
+focus.current=false
+},e=>Msg(e.code===1?'定位被拒，請在網站權限允許位置後重試':'定位失敗，請確認 HTTPS、GPS 或手動選點'))
+function locate(){focus.current=true;watch.locate()}
+function incident(p:P,name=''){F(p);Address(name);Place(false);Measure(false);Sel(undefined);M('');Msg('');map?.setView(p,s.zoom)}
+function long(p:P){if(!measure)incident(p)}
+function tap(p:P){if(placing)incident(p);else if(measure)addPoint(p)}
+function search(){
+const text=q.trim()
+if(!text)return
+const p=parse(text)
+Query(text);Results(p?[{p,name:'座標（可能為分享地圖中心）'}]:[])
+Matches(p?[]:rows.filter(h=>[label(h),h.num,h.id.split('-')[0],h.area].some(v=>v?.toUpperCase().includes(text.toUpperCase()))).slice(0,40))
+M('搜尋結果')
+}
+const [busy,Busy]=state(false),[failed,Failed]=state('')
+async function remote(){
+Busy(true);Failed('')
+try{const data=await lookup(query);Results(data);if(!data.length)Failed('查無結果，請手動選點')}catch{Failed('定位服務無法使用或查詢過快，請稍後再試或手動選點')}finally{Busy(false)}
+}
+const manual=()=>{M('');Place(true);Measure(false)}
+const notice=<>{gps&&<div className={acc>50?'red':'sub'}>GPS ±{Math.ceil(acc)} m · {time} {acc>50&&'誤差偏大'}{watch.running&&<button onClick={watch.stop}>停止追蹤</button>}</div>}{placing&&<button onClick={()=>Place(false)}>取消</button>}</>
+const searchBox=<form className="flex gap-1 my-2" onSubmit={e=>{e.preventDefault();Failed('');search()}}><input className="grow" value={q} onChange={e=>Q(e.target.value)} placeholder="搜尋地址、消防栓編號或經緯度"/><button aria-label="搜尋"><Search/></button></form>
+const fireDialogs=<>{modal===modes[1]&&<>{searchBox}<p>{fire?address+' '+fmt(fire):'搜尋後核對位置，或長按地圖。橘色火焰可拖曳。'}</p><div className="flex flex-wrap gap-2"><button className="active" onClick={manual}>地圖選點</button><button onClick={()=>{if(gps)incident(gps);else{M('');locate();Msg('取得定位後再按設定火場')}}}>{gps?'使用 GPS ±'+Math.ceil(acc)+'m':'取得 GPS'}</button>{fire&&<><button onClick={()=>{F(undefined);Address('');Place(false);M('');map?.setView(gps||home,s.zoom)}}>解除火場</button><button onClick={()=>M('分享預覽')}>分享火場</button></>}</div></>}
+{modal==='搜尋結果'&&<><p>{query} · 結果可能偏離門牌，請核對後設定</p>
+{matches.map(h=><button key={h.id} onClick={()=>pick(h)}>{label(h)} {h.area}</button>)}
+{results.map(({name,p},i)=><article key={i}>{name}<p>{fmt(p)}</p><button onClick={()=>{map?.setView(p,18);M('');Place(true)}}>移至地圖核對</button><button className="active" onClick={()=>incident(p,parse(query)?'':name)}>確認設為火場</button></article>)}
+{!parse(query)&&(!online?<p>離線僅可搜尋已下載編號與里別</p>:/^https?:/.test(query)?<p>無座標短網址無法解析，請貼上經緯度</p>:<><p>本機僅有編號和里別。外部查詢將送出搜尋文字至 Nominatim，請勿輸入敏感或個人資料。© OpenStreetMap contributors</p><button disabled={busy} onClick={remote}>{busy?'查詢中':'同意並查詢公開地址'}</button><p>{failed}</p></>)}
+<button onClick={manual}>地圖選點</button></>}</>
+const fireLayer=fire&&<><Marker position={fire} draggable zIndexOffset={900} icon={leaf.divIcon({className:'pin fire',html:'<svg width="24" height="26" viewBox="0 0 24 24" fill="white"><path d="M12 1C16 9 22 10 20 17A8.5 8.5 0 0 1 4 15Q4 11 8 7L9 12Q13 8 12 1"/></svg>',iconSize:[38,38]})} eventHandlers={{dragend:e=>{const p=e.target.getLatLng();incident([p.lat,p.lng])}}}/>{list[0]&&<Polyline interactive={false} positions={[fire,list[0].h.p]} color="#ea580c" dashArray="4 5"><Tooltip permanent>{list[0].d.toFixed(0)} m 直線</Tooltip></Polyline>}</>
+
 return <main>
 <header><div className="flex gap-2 items-center"><div className="logo"><Flame size={27} fill="white" strokeWidth={1}/></div><div className="grow"><div className="brand">Fire<span className="red">Water</span> <span className="text-sm tracking-normal">雙北消防水源通</span></div><small>救災輔助，不能取代官方系統及現場確認</small></div><button className="border-0 flex-col gap-0 p-0" onClick={()=>M(modes[3])}><span className="online">{online?'● 線上':'○ 離線'}</span><small>未下載</small></button></div>
 <form className="flex gap-1 my-2" onSubmit={e=>{e.preventDefault();search()}}><input className="grow" value={q} onChange={e=>Q(e.target.value)} placeholder="搜尋地址、消防栓編號或經緯度"/><button aria-label="搜尋"><Search/></button></form>
@@ -49,7 +88,7 @@ return <main>
 <nav>{[MapPinned,Flame,Ruler,Download,Settings].map((Icon,i)=><button key={i} className={mode===i?'red':''} onClick={()=>{if(!i){Measure(false);Place(false);map?.panTo(center)}else if(i===2){Measure(true);Place(false);O(true)}else M(modes[i])}}><Icon/>{modes[i]}</button>)}</nav>
 {modal&&<Modal key={modal} title={modal} close={()=>M('')}>
 {modal==='圖層'&&layers}{modal==='篩選'&&filters}
-{modal===modes[4]&&<>{select('外觀',['跟隨系統','淺色','深色','高對比'],s.theme,theme=>set({theme}))}{num('zoom','預設縮放',9,19)}{filters}{layers}{settings}<button onClick={()=>{S(defaults);D('');localStorage.removeItem('fw')}}>清除設定並恢復預設</button><button onClick={()=>M('資料來源與系統資訊')}>資料來源與系統資訊</button></>}
+{modal===modes[4]&&<>{select('外觀',['跟隨系統','淺色','深色','高對比'],s.theme,theme=>set({theme}))}{num('zoom','預設縮放',9,19)}{filters}{layers}{check('track','下次定位持續追蹤')}{settings}<button onClick={()=>{S(defaults);D('');localStorage.removeItem('fw')}}>清除設定並恢復預設</button><button onClick={()=>M('資料來源與系統資訊')}>資料來源與系統資訊</button></>}
 {modal==='資料來源與系統資訊'&&<><p>v1.0 · 建置 {__BUILD__}</p><a href={meta.url}>臺北自來水事業處 · 官方 CSV</a><p>官方更新日期未提供 · 匯入 {meta.importedAt}</p><p>政府資料開放授權條款第1版 · WGS84 原欄位 · 國土測繪中心界線 · OSM © contributors</p><p>火場與路徑為自訂，距離為系統估算。型式源自官方，無堪用資訊。</p><a href="reports/data-quality.md">資料品質報告</a><h3>{meta.count} 筆 · 有紀錄不代表完整</h3>{Object.entries(meta.coverage).map(([d,v])=><p key={d}>{d}<b>{v||'缺漏'}</b></p>)}</>}
 {sel&&['消防栓詳細資訊','導航'].includes(modal)&&<><h2>{label(sel)} · {kind(sel)}</h2>{modal!=='導航'&&<><p>{sel.area} · 門牌未提供</p><p>{sel.id.split('-')[0]}　{fmt(sel.p)}</p><p>火場直線 {fire?meters(sel.p,fire).toFixed(1)+' m':'—'}　GPS 直線 {gps?meters(sel.p,gps).toFixed(1)+' m':'—'}</p><p>未確認堪用狀態 · 管身、出水口口徑及查察日期未提供</p><p>北水處 · 更新日未提供 · 匯入 {meta.importedAt}</p><p>備註　{sel.warn||'未提供'}</p><div className="flex flex-wrap gap-2"><button onClick={()=>copy(fmt(sel.p))}><Copy/>座標</button><button onClick={()=>copy(info)}>複製資訊</button><button onClick={()=>M('分享預覽')}><Share2/>分享</button><button onClick={()=>start(sel)}>水帶起點</button></div></>}
 <p>外部導航僅供參考，未確認消防車可通行性。離線可能無法使用。</p>
@@ -57,3 +96,4 @@ return <main>
 {dialogs}
 </Modal>}
 </main>}
+
