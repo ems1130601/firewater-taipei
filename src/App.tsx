@@ -1,3 +1,4 @@
+import {load,read,save,current} from './offline'
 import {hose} from './hose'
 import leaf from 'leaflet'
 import {Marker,Polyline,Tooltip} from 'react-leaflet'
@@ -24,11 +25,38 @@ const center=fire||gps||home
 const db=useMemo(()=>index(filter(rows,s.t,district)),[rows,s.t,district])
 const list=useMemo(()=>near(db,center,s.r),[db,center,s.r])
 useEffect(()=>{localStorage.fw=JSON.stringify(s);document.body.className=s.theme},[s])
-useEffect(()=>{fetch('data/points.json').then(r=>r.json()).then(a=>Rows(a.map(decode))).catch(()=>Msg('資料尚未取得'))},[])
+const [packs,Packs]=state<Awaited<ReturnType<typeof read>>>([]),[scope,Scope]=state(''),[space,Space]=state('未知'),[saving,Saving]=state(false),[status,Status]=state('')
+const names=packs.map(a=>a.name)
+const countScope=Object.entries(meta.coverage).filter(([d])=>d.startsWith(scope)).reduce((sum,[,v])=>sum+v,0)
+const stale=packs.some(a=>!current(a.version))||Date.now()-Date.parse(meta.importedAt)>100*86400000
+useEffect(()=>{
+let live=true
+const change=()=>Online(navigator.onLine)
+window.addEventListener('online',change);window.addEventListener('offline',change)
+async function sync(){
+const saved=await read().catch(()=>[])
+if(!live)return
+Packs(saved)
+if(online){try{const all=await load();if(live)Rows(all);return}catch{if(live)Msg('下載失敗，僅顯示已儲存資料')}}
+if(live)Rows(saved.flatMap(a=>a.rows))
+}
+sync()
+return ()=>{live=false;window.removeEventListener('online',change);window.removeEventListener('offline',change)}
+},[online])
+useEffect(()=>{if(modal===modes[3])navigator.storage?.estimate?.().then(d=>Space(Math.round((d.usage||0)/1e6)+' / '+Math.round((d.quota||0)/1e6)+' MB')).catch(()=>{})},[modal,saving])
+async function update(remove=false){
+if(remove&&!confirm('確定清除'+(scope||'全部')+'離線點位？'))return
+Saving(true);Status('')
+try{await save(scope,remove);const next=await read();Packs(next);if(!online)Rows(next.flatMap(a=>a.rows));Status('已完成')}catch{Status('更新失敗，請檢查連線及裝置空間')}finally{Saving(false)}}
+const select=(name:string,arr:string[],v:string,on:(x:string)=>void)=><label>{name}<select value={v} onChange={e=>on(e.target.value)}>{arr.map(x=><option key={x} value={x}>{x||'全部'}</option>)}</select></label>
+const offlineDialogs=modal===modes[3]&&<><p>消防栓離線保存 • 道路底圖需連線</p>{select('範圍',['','臺北市','新北市',...Object.keys(meta.coverage).sort()],scope,Scope)}
+<p>{countScope} 筆 · 約 {(countScope*0.0003).toFixed(2)} MB 儲存</p><p>下載使用全區壓縮欄位檔，裝置用量 {space}</p><p>版本 {meta.version} · 官方更新日未提供 · 匯入 {meta.importedAt}</p>
+<button className="active" disabled={saving||!online||!countScope} onClick={()=>update()}>下載／更新</button><button disabled={saving} onClick={()=>update(true)}>刪除{scope||'全部'}</button><p>{saving?'更新中':status}</p><h3>已保存 {names.length} 區</h3>{packs.map(a=><p key={a.name}>{a.name} {a.rows.length} 筆 · {a.version}</p>)}<button onClick={()=>M('資料來源與系統資訊')}>涵蓋與缺漏</button></>
+
 function pick(h:H){Sel(h);map?.setView(h.p,18);M('消防栓詳細資訊')}
 const check=(k:keyof typeof defaults,name:string)=><label key={k}>{name}<input type="checkbox" checked={!!s[k]} onChange={e=>set({[k]:e.target.checked})}/></label>
 const num=(k:keyof typeof defaults,name:string,min=0,max=10000)=><label>{name}<input type="number" value={Number(s[k])} min={min} max={max} onChange={e=>set({[k]:Math.max(min,Math.min(max,+e.target.value))})}/></label>
-const select=(name:string,arr:string[],v:string,on:(x:string)=>void)=><label>{name}<select value={v} onChange={e=>on(e.target.value)}>{arr.map(x=><option key={x} value={x}>{x||'全部'}</option>)}</select></label>
+
 const layers=<>{check('show','消防栓')}{check('range','搜尋範圍')}{check('rings','同心圓 100／200／300／500 m')}{check('border','行政區邊界')}{check('dark','深色道路底圖')}{check('ids','消防栓編號')}{check('dist','直線距離標籤')}<p>衛星影像尚未設定</p></>
 const filters=<>{select('消防栓型式',types,s.t,t=>set({t}))}{select('行政區',['',...Object.keys(meta.coverage).sort()],district,D)}<p>唯一來源 • 臺北自來水事業處</p>{num('r','自訂半徑（公尺）',1)}</>
 const tools=<div className="float tools">{[Layers,Plus,Minus,MapPin].map((Icon,i)=><button key={i} aria-label={['圖層','放大','縮小','回搜尋中心'][i]} onClick={()=>[()=>M('圖層'),()=>map?.zoomIn(),()=>map?.zoomOut(),()=>map?.setView(center,s.zoom)][i]()}><Icon/></button>)}</div>
@@ -85,15 +113,15 @@ const info=sel?[label(sel),kind(sel),sel.area,fmt(sel.p),'未確認堪用狀態'
 const share=[fire&&'火場 '+address+' '+fmt(fire),s.r+' m 半徑',info,fire&&sel&&'直線 '+meters(fire,sel.p).toFixed(1)+' m',parts.length>0&&'手動路徑 '+total.toFixed(1)+' m','資料 '+meta.version].filter(Boolean).join('\n')
 const link=location.origin+location.pathname+'#'+encodeURIComponent(share)
 async function copy(t:string){try{await navigator.clipboard.writeText(t);Feedback('已複製');setTimeout(()=>Feedback(''),1800)}catch{Feedback('複製失敗，請手動選取')}}
-const dialogs=<>{fireDialogs}{offlineDialogs}{feedback&&<p>{feedback}</p>}{modal==='分享預覽'&&<><p style={{whiteSpace:'pre-line'}}>{share}</p><p>確認內容可公開再分享。連結開啟文字摘要。</p><button onClick={()=>copy(share)}>複製文字</button><button onClick={()=>copy(link)}>複製連結</button>{!!navigator.share&&<button onClick={()=>navigator.share({text:share}).catch(()=>{})}>確認分享</button>}</>}{modal==='收到的分享（未核實）'&&<p style={{whiteSpace:'pre-line'}}>{decodeURIComponent(location.hash.slice(1))}</p>}</>
+const dialogs=<>{fireDialogs}{offlineDialogs}{feedback&&<p>{feedback}</p>}{modal==='分享預覽'&&<><p style={{whiteSpace:'pre-line'}}>{share}</p><p>確認內容可公開再分享。連結開啟文字摘要。</p><button onClick={()=>copy(share)}>複製文字</button><button onClick={()=>copy(link)}>複製連結</button>{'share' in navigator&&<button onClick={()=>navigator.share({text:share}).catch(()=>{})}>確認分享</button>}</>}{modal==='收到的分享（未核實）'&&<p style={{whiteSpace:'pre-line'}}>{decodeURIComponent(location.hash.slice(1))}</p>}</>
 useEffect(()=>{if(location.hash){try{decodeURIComponent(location.hash);M('收到的分享（未核實）')}catch{Msg('無效連結')}}},[])
 return <main>
-<header><div className="flex gap-2 items-center"><div className="logo"><Flame size={27} fill="white" strokeWidth={1}/></div><div className="grow"><div className="brand">Fire<span className="red">Water</span> <span className="text-sm tracking-normal">雙北消防水源通</span></div><small>救災輔助，不能取代官方系統及現場確認</small></div><button className="border-0 flex-col gap-0 p-0" onClick={()=>M(modes[3])}><span className="online">{online?'● 線上':'○ 離線'}</span><small>未下載</small></button></div>
+<header><div className="flex gap-2 items-center"><div className="logo"><Flame size={27} fill="white" strokeWidth={1}/></div><div className="grow"><div className="brand">Fire<span className="red">Water</span> <span className="text-sm tracking-normal">雙北消防水源通</span></div><small>救災輔助，不能取代官方系統及現場確認</small></div><button className="border-0 flex-col gap-0 p-0" onClick={()=>M(modes[3])}><span className="online">{online?'● 線上':'○ 離線'}</span><small>{saving?'更新中':!packs.length?'未下載':stale?'可能過期':'已存'+packs.length+'區'}</small></button></div>
 <form className="flex gap-1 my-2" onSubmit={e=>{e.preventDefault();search()}}><input className="grow" value={q} onChange={e=>Q(e.target.value)} placeholder="搜尋地址、消防栓編號或經緯度"/><button aria-label="搜尋"><Search/></button></form>
 <div className="flex gap-2"><button className="flex-1" onClick={()=>locate()}><LocateFixed color="#2563eb"/>目前位置</button><button className="active flex-1" onClick={()=>M(modes[1])}><Flame/>{fire?'管理火場':'設定火場'}</button></div>
 </header>
 <div className="map"><MapView a={{...s,db,center,online,fire,gps,acc,sel,pick,ready:Map,error:Msg,tile:Tile,tap,long,extra:overlay}}/>{tools}
-<div className="float banner"><b>{placing?'點選地圖設定火場':measure?'水帶測量':fire?'火場中心':gps?'目前位置':'預設中心 · 臺北市政府'}　{measure?summary:s.r+' m'}</b><div className="sub">{fmt(center)}{(!online||tile)&&' · 無道路底圖'}</div>{notice}{msg&&<button onClick={()=>Msg('')}>{msg} ×</button>}</div>
+<div className="float banner"><b>{placing?'點選地圖設定火場':measure?'水帶測量':fire?'火場中心':gps?'目前位置':'預設中心 · 臺北市政府'}　{measure?summary:s.r+' m'}</b><div className="sub">{fmt(center)}{(!online||tile)&&' · 無道路底圖'}</div>{!online&&!list.length&&<div>目前區域可能未下載</div>}{notice}{msg&&<button onClick={()=>Msg('')}>{msg} ×</button>}</div>
 <div className="float legend"><b className="text-blue-600">●</b> 地下式　<b className="text-red-700">■</b> 地上式　⚠ 待核對</div></div>
 <section className={open?'open':''}><div className="flex items-center gap-2"><h2 className="grow">{measure?'水帶佈線':'附近消防栓'} <span className="red">{!measure&&list.length}</span></h2><small>{measure?'平面估算':'直線距離'}</small><button onClick={()=>M('篩選')}><SlidersHorizontal/>{s.t||'篩選'}</button><button className="mobile" aria-label="展開收合" onClick={()=>O(!open)}>{open?<ChevronDown/>:<ChevronUp/>}</button></div>
 {measure?panel:<><div className="flex gap-1 radii my-2">{[50,100,200,300,500,1000].map(r=><button key={r} className={r===s.r?'active':''} onClick={()=>set({r})}>{r===1000?'1 km':r+'m'}</button>)}</div>
@@ -115,5 +143,7 @@ return <main>
 {dialogs}
 </Modal>}
 </main>}
+
+
 
 

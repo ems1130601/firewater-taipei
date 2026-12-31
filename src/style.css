@@ -20,3 +20,4 @@ main{grid-template:'top' auto 'map' minmax(0,1fr) 'list' auto 'nav' auto / 100%}
 @media(max-height:550px){main{grid-template:'top map' auto 'list map' 1fr 'nav map' auto / 330px 1fr}section,section.open{max-height:none}header{padding:5px}.mobile{display:none}}
 .fire{background:#f97316}
 .node{background:#7c3aed}
+body.深色,body.高對比{--bg:#151d2c;--soft:#0b1320;--line:#435267;--ink:white;--sub:#c4cfe1;--red:#ef4444;color-scheme:dark}body.高對比{--bg:black;--line:white;--sub:white;--soft:black;font-weight:bold} @media(prefers-color-scheme:dark){body.跟隨系統{--bg:#151d2c;--soft:#0b1320;--line:#435267;--ink:white;--sub:#c4cfe1;--red:#ef4444;color-scheme:dark}}
