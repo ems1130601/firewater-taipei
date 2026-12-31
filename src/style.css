@@ -19,3 +19,4 @@ dialog{color:inherit;background:var(--bg);width:min(440px,96vw);max-height:85dvh
 main{grid-template:'top' auto 'map' minmax(0,1fr) 'list' auto 'nav' auto / 100%}header{padding:9px 12px}.brand{font-size:19px}.logo{width:36px;height:36px}.mobile{display:inline-flex}section{max-height:25dvh;padding:5px 12px}section.open{max-height:48dvh}.legend{bottom:21px;padding:4px 7px;left:6px}.banner{top:8px;left:8px;font-size:12px}.tools{top:8px;right:8px}.desktop{display:none}.radii{overflow:auto}.tools button{height:44px}}
 @media(max-height:550px){main{grid-template:'top map' auto 'list map' 1fr 'nav map' auto / 330px 1fr}section,section.open{max-height:none}header{padding:5px}.mobile{display:none}}
 .fire{background:#f97316}
+.node{background:#7c3aed}

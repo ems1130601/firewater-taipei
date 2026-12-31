@@ -1,3 +1,4 @@
+import {hose} from './hose'
 import leaf from 'leaflet'
 import {Marker,Polyline,Tooltip} from 'react-leaflet'
 import {parse,lookup,Result} from './search'
@@ -68,6 +69,24 @@ const fireDialogs=<>{modal===modes[1]&&<>{searchBox}<p>{fire?address+' '+fmt(fir
 <button onClick={manual}>地圖選點</button></>}</>
 const fireLayer=fire&&<><Marker position={fire} draggable zIndexOffset={900} icon={leaf.divIcon({className:'pin fire',html:'<svg width="24" height="26" viewBox="0 0 24 24" fill="white"><path d="M12 1C16 9 22 10 20 17A8.5 8.5 0 0 1 4 15Q4 11 8 7L9 12Q13 8 12 1"/></svg>',iconSize:[38,38]})} eventHandlers={{dragend:e=>{const p=e.target.getLatLng();incident([p.lat,p.lng])}}}/>{list[0]&&<Polyline interactive={false} positions={[fire,list[0].h.p]} color="#ea580c" dashArray="4 5"><Tooltip permanent>{list[0].d.toFixed(0)} m 直線</Tooltip></Polyline>}</>
 
+const [path,Path]=state<P[]>([]),[end,End]=state(false),[feedback,Feedback]=state('')
+const points=end&&fire?[...path,fire]:path
+const {parts,total,count,estimate}=hose(points,s)
+const summary=total.toFixed(1)+' m · '+count+' 條'
+function start(h:H){Sel(h);Measure(true);Place(false);Path([h.p]);End(!!fire);M('');O(true);if(fire)map?.fitBounds([h.p,fire],{padding:[55,55],maxZoom:18});else map?.setView(h.p,18)}
+function addPoint(p:P){Path([...path,p])}
+const overlay=<>{fireLayer}{measure&&<><Polyline positions={points} interactive={false} color="#7c3aed" weight={5}/>{path.map((p,i)=><Marker draggable key={i} position={p} zIndexOffset={1000} icon={leaf.divIcon({className:'pin node',html:String(i+1),iconSize:[26,26]})} eventHandlers={{dragend:e=>{const pos=e.target.getLatLng();Path(path.map((x,j)=>j===i?[pos.lat,pos.lng]:x))}}}/>)}</>}</>
+const settings=<><h3>水帶設定</h3><div className="flex gap-1">{[10,15,20,25,30].map(length=><button key={length} className={s.length===length?'active':''} onClick={()=>set({length})}>{length}m</button>)}</div>{num('length','每條長度（公尺）',1)}{num('ratio','預留 %')}{num('extra','額外公尺')}</>
+const panel=<><h2>{summary}</h2><p>選栓作起點或點圖開始，拖曳節點調整。{end&&fire?'點圖新增中繼點。':''}</p>
+<div className="flex gap-1 flex-wrap"><button onClick={()=>Path(path.slice(0,-1))}>撤銷</button><button onClick={()=>{Path([]);End(false)}}>清除</button>{fire&&<button className={end?'active':''} onClick={()=>End(!end)}>終點接火場</button>}<button onClick={()=>M('分享預覽')}>分享</button><button onClick={()=>Measure(false)}>結束</button></div>
+<p>{parts.map((v,i)=>'第'+(i+1)+'段 '+v.toFixed(1)+' m　')}</p><p>直線 {parts.length?meters(points[0],points[points.length-1]).toFixed(1):0} m · 含預留 {estimate.toFixed(1)} m</p>
+<article>{settings}</article>僅平面估算，未計高低差、樓層、彎曲、障礙、摩擦損失、水壓及出水量，無法判定供水能力。依現場及勤務規範判斷。</>
+const info=sel?[label(sel),kind(sel),sel.area,fmt(sel.p),'未確認堪用狀態','臺北自來水事業處'].join(' '):''
+const share=[fire&&'火場 '+address+' '+fmt(fire),s.r+' m 半徑',info,fire&&sel&&'直線 '+meters(fire,sel.p).toFixed(1)+' m',parts.length>0&&'手動路徑 '+total.toFixed(1)+' m','資料 '+meta.version].filter(Boolean).join('\n')
+const link=location.origin+location.pathname+'#'+encodeURIComponent(share)
+async function copy(t:string){try{await navigator.clipboard.writeText(t);Feedback('已複製');setTimeout(()=>Feedback(''),1800)}catch{Feedback('複製失敗，請手動選取')}}
+const dialogs=<>{fireDialogs}{offlineDialogs}{feedback&&<p>{feedback}</p>}{modal==='分享預覽'&&<><p style={{whiteSpace:'pre-line'}}>{share}</p><p>確認內容可公開再分享。連結開啟文字摘要。</p><button onClick={()=>copy(share)}>複製文字</button><button onClick={()=>copy(link)}>複製連結</button>{!!navigator.share&&<button onClick={()=>navigator.share({text:share}).catch(()=>{})}>確認分享</button>}</>}{modal==='收到的分享（未核實）'&&<p style={{whiteSpace:'pre-line'}}>{decodeURIComponent(location.hash.slice(1))}</p>}</>
+useEffect(()=>{if(location.hash){try{decodeURIComponent(location.hash);M('收到的分享（未核實）')}catch{Msg('無效連結')}}},[])
 return <main>
 <header><div className="flex gap-2 items-center"><div className="logo"><Flame size={27} fill="white" strokeWidth={1}/></div><div className="grow"><div className="brand">Fire<span className="red">Water</span> <span className="text-sm tracking-normal">雙北消防水源通</span></div><small>救災輔助，不能取代官方系統及現場確認</small></div><button className="border-0 flex-col gap-0 p-0" onClick={()=>M(modes[3])}><span className="online">{online?'● 線上':'○ 離線'}</span><small>未下載</small></button></div>
 <form className="flex gap-1 my-2" onSubmit={e=>{e.preventDefault();search()}}><input className="grow" value={q} onChange={e=>Q(e.target.value)} placeholder="搜尋地址、消防栓編號或經緯度"/><button aria-label="搜尋"><Search/></button></form>
@@ -96,4 +115,5 @@ return <main>
 {dialogs}
 </Modal>}
 </main>}
+
 
