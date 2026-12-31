@@ -53,3 +53,14 @@ it("預留", () =>
 it("版本", () => expect(current("old")).toBe(false));
 it("異常分享", () =>
   expect(parse("https://maps.app.goo.gl/xx")).toBeUndefined());
+it("板橋車站附近有台水實際點位且保留完整識別碼", () => {
+  const hits = near(tree, [25.014, 121.463], 500);
+  expect(
+    hits.some(
+      ({ h }) =>
+        h.area === "新北市板橋區" &&
+        h.id.startsWith("TWC-") &&
+        h.num.length === 22,
+    ),
+  ).toBe(true);
+});

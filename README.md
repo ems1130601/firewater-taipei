@@ -19,11 +19,11 @@ npm.cmd run preview
 4. 點消防栓查看詳細資料，或按水帶。已有火場時自動連終點，點選地圖空白處新增轉折，拖曳調整。平面路徑乘以一加預留比例再加額外公尺，除以每條長度後向上取整。未含高差、樓層、摩擦與障礙等因素，按現場及勤務規範判斷。分享僅傳預覽摘要，不含自動定位軌跡。請確認分享對象和內容。
 5. 離線資料選全部、縣市或單區。每次會讀取全區精簡點位檔並只保存所選範圍。等待顯示完成後再斷網測試。刪除全部請選全部再按刪除。資料與內建版本不同或距匯入逾 100 日會提醒。未下載地區無法查詢。無離線道路圖，仍有經緯網、比例尺及測量。衛星未設定。
 ## 資料與服務
-[資料清單](DATA_SOURCES.md) · [品質](reports/data-quality.md) · [行政區](reports/district-coverage.csv) · [異常明細](reports/data-validation.json)。臺北 12 區有紀錄，新北僅 6 區有紀錄，詳表以最新匯入為準。單一供水機關，暫無跨來源近點核對。實際原始欄與系統加工欄見 scripts/build.py。顯示建置時間，遠端發布時間以 Actions 紀錄為準。
+[資料清單](DATA_SOURCES.md) · [品質](reports/data-quality.md) · [行政區](reports/district-coverage.csv) · [異常明細](reports/data-validation.json)。臺北 12 區有紀錄，新北 29 區有紀錄，詳表以最新匯入為準。兩來源相距 5 公尺內保留並警示。台水長識別碼清單僅顯示末八碼，詳情可查完整編號。實際原始欄與系統加工欄見 scripts/build.py。顯示建置時間，遠端發布時間以 Actions 紀錄為準。
 定位在裝置內計算，地圖供應商可由圖磚推知檢視區域。公開地址送出前需同意，不得輸入勤務機密或個資。查詢快取在單一頁面記憶體，間隔至少 1.5 秒，無自動完成。僅適合低流量測試，無跨裝置全站節流。正式多人使用前應以 VITE_GEOCODER 換成具授權的相容服務並審查流量及隱私。外部導航會帶入目的地，不保證消防車可通行。
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [圖磚政策](https://operations.osmfoundation.org/policies/tiles/) · [Nominatim 政策](https://operations.osmfoundation.org/policies/nominatim/)。不批次快取圖磚。
 ## 更新與測試
-Python 3.12 與 curl。更新命令在暫存區下載兩組來源和授權頁。資料欄位、授權、數量及座標異常會中止。DROP_LIMIT 預設 0.10 為避免截斷檔或缺區直接取代舊版所選的保守門檻，同時檢查整體與個別區，並非官方標準。界線檔名或來源連結異動須人工查驗。未異動不改匯入時間。不可關閉 Python assertions。
+Python 3.12 與 curl。更新命令在暫存區下載三組來源和授權頁。資料欄位、授權、數量及座標異常會中止。DROP_LIMIT 預設 0.10 為避免截斷檔或缺區直接取代舊版所選的保守門檻，同時檢查整體與個別區，並非官方標準。界線檔名或來源連結異動須人工查驗。未異動不改匯入時間。不可關閉 Python assertions。
 ```powershell
 python -m pip install -r requirements.txt
 python scripts/update.py

@@ -93,6 +93,8 @@ function Modal({
     </dialog>
   );
 }
+const sourceName = (h: H) =>
+  h.id.startsWith("TWC-") ? "台灣自來水公司" : "臺北自來水事業處";
 export default function App() {
   const [s, S] = state<typeof defaults>(() => ({
       ...defaults,
@@ -105,6 +107,7 @@ export default function App() {
     [open, O] = state(false),
     [max, N] = state(10),
     [district, D] = state(""),
+    [source, Source] = state(""),
     [online, Online] = state(navigator.onLine),
     [tile, Tile] = state(false),
     [msg, Msg] = state(""),
@@ -117,8 +120,13 @@ export default function App() {
   const set = (patch: Partial<typeof defaults>) => S({ ...s, ...patch });
   const center = fire || gps || home;
   const db = useMemo(
-    () => index(filter(rows, s.t, district)),
-    [rows, s.t, district],
+    () =>
+      index(
+        filter(rows, s.t, district).filter(
+          (h) => !source || sourceName(h) === source,
+        ),
+      ),
+    [rows, s.t, district, source],
   );
   const list = useMemo(() => near(db, center, s.r), [db, center, s.r]);
   useEffect(() => {
@@ -316,7 +324,12 @@ export default function App() {
         district,
         D,
       )}
-      <p>唯一來源 • 臺北自來水事業處</p>
+      {select(
+        "資料來源",
+        ["", "臺北自來水事業處", "台灣自來水公司"],
+        source,
+        Source,
+      )}
       {num("r", "自訂半徑（公尺）", 1)}
     </>
   );
@@ -718,7 +731,7 @@ export default function App() {
         sel.area,
         fmt(sel.p),
         "未確認堪用狀態",
-        "臺北自來水事業處",
+        sourceName(sel),
       ].join(" ")
     : "";
   const share = [
@@ -921,7 +934,7 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <small>北水處供水區 • 新北僅部分涵蓋 · 未確認堪用狀態</small>
+            <small>雙北 41 區有紀錄，不保證完整 · 未確認堪用狀態</small>
             {!list.length && (
               <p>
                 {rows.length
@@ -941,20 +954,27 @@ export default function App() {
                   <span className="sub">#{i + 1}</span>
                   <span className="text-xl">{d.toFixed(0)} m</span>
                   <small>{dir(center, h.p)}</small>
-                  <span className="grow text-right">
+                  <span
+                    className="grow text-right"
+                    style={{ overflowWrap: "anywhere", minWidth: 0 }}
+                  >
                     {h.warn ? "⚠ " : ""}
-                    {label(h)}
+                    {h.sheet ? label(h) : "…" + label(h).slice(-8)}
                   </span>
                   <span
                     className={
-                      h.type === "underground" ? "text-blue-600" : "red"
+                      h.type === "underground"
+                        ? "text-blue-600"
+                        : h.type === "unknown"
+                          ? "sub"
+                          : "red"
                     }
                   >
                     {kind(h)}
                   </span>
                 </button>
                 <div>{h.area} · 門牌未提供</div>
-                <small>北水處 · 更新日未提供 · 堪用未確認</small>
+                <small>{sourceName(h)} · 更新日未提供 · 堪用未確認</small>
                 <div className="flex gap-2 mt-2">
                   <button className="flex-1" onClick={() => pick(h)}>
                     <MapPin />
@@ -1027,6 +1047,7 @@ export default function App() {
                 onClick={() => {
                   S(defaults);
                   D("");
+                  Source("");
                   localStorage.removeItem("fw");
                 }}
               >
@@ -1039,12 +1060,19 @@ export default function App() {
           )}
           {modal === "資料來源與系統資訊" && (
             <>
-              <p>v1.0 · 建置 {__BUILD__}</p>
-              <a href={meta.url}>臺北自來水事業處 · 官方 CSV</a>
+              <p>v1.1 · 建置 {__BUILD__}</p>
+              <a href={meta.url}>
+                臺北自來水事業處 · 官方 CSV（{meta.north} 筆）
+              </a>
+              <p>
+                <a href={meta.twurl}>
+                  台灣自來水公司 · 新北市 ZIP（{meta.twcount} 筆）
+                </a>
+              </p>
               <p>官方更新日期未提供 · 匯入 {meta.importedAt}</p>
               <p>
-                政府資料開放授權條款第1版 · WGS84 原欄位 · 國土測繪中心界線 ·
-                OSM © contributors
+                政府資料開放授權條款第1版 · 北水處 WGS84、台水 TWD97 二度分帶轉
+                WGS84 · 國土測繪中心界線 · OSM © contributors
               </p>
               <p>
                 火場與路徑為自訂，距離為系統估算。型式源自官方，無堪用資訊。
@@ -1068,7 +1096,7 @@ export default function App() {
                 <>
                   <p>{sel.area} · 門牌未提供</p>
                   <p>
-                    {sel.id.split("-")[0]}　{fmt(sel.p)}
+                    {sel.sheet ? sel.id.split("-")[0] : ""}　{fmt(sel.p)}
                   </p>
                   <p>
                     火場直線{" "}
@@ -1077,7 +1105,7 @@ export default function App() {
                   </p>
                   <p>未確認堪用狀態 · 管身、出水口口徑及查察日期未提供</p>
                   <p>
-                    北水處 · 更新日未提供 · 匯入{" "}
+                    {sourceName(sel)} · 更新日未提供 · 匯入{" "}
                     {fallback
                       ? packs.find((a) => sel.area.startsWith(a.name))
                           ?.importedAt || "未提供"

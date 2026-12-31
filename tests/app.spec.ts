@@ -111,3 +111,14 @@ for (const [name, width, height] of [
     await expect(p.locator("dialog")).toContainText("信義區");
   });
 }
+test("板橋台水資料與來源",async({page})=>{
+ await page.goto("./",{waitUntil:"domcontentloaded"})
+ await page.locator("header input").fill("25.014,121.463")
+ await page.getByRole("button",{name:"搜尋",exact:true}).click()
+ await page.getByText("確認設為火場").click()
+ const first=page.locator("section article").first()
+ await expect(first).toContainText("新北市板橋區")
+ await expect(first).toContainText("台灣自來水公司")
+ await first.getByText("定位").click()
+ await expect(page.locator("dialog")).toContainText(/\d{22}/)
+})

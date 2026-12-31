@@ -380,3 +380,4 @@ section article label {
 button:disabled {
   opacity: 0.5;
 }
+dialog{overflow-wrap:anywhere}

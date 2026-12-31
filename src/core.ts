@@ -4,7 +4,7 @@ export type P = [number, number];
 export type H = {
   id: string;
   num: string;
-  sheet: string;
+  sheet: string | null;
   area: string;
   p: P;
   type: string;
@@ -51,7 +51,7 @@ export const kind = (h: H) =>
       : h.type === "above_ground"
         ? "地上式"
         : "型式未知",
-  label = (h: H) => h.sheet + "-" + h.num,
+  label = (h: H) => (h.sheet ? h.sheet + "-" + h.num : h.num),
   fmt = (p: P) => p.map((n) => n.toFixed(6)).join(", ");
 export const filter = (rows: H[], t: string, d: string) =>
   rows.filter((h) => (!t || kind(h) === t) && h.area.startsWith(d));
