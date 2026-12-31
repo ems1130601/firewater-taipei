@@ -360,6 +360,7 @@ export default function App() {
     [address, Address] = state(""),
     [query, Query] = state("");
   const focus = useRef(false);
+  const [gpsError, setGpsError] = state("");
   const watch = useGps(
     s.track,
     (p) => {
@@ -369,22 +370,33 @@ export default function App() {
       Time(
         new Date(p.timestamp).toLocaleTimeString("zh-TW", { hour12: false }),
       );
-      Msg("");
-      if (focus.current && !fire) map?.setView(loc, s.zoom);
+      setGpsError("");
+      if (focus.current && !fire && !placing && !measure && !sel)
+        map?.setView(loc, s.zoom);
       focus.current = false;
     },
-    (e) =>
-      Msg(
+    (e) => {
+      focus.current = false;
+      setGpsError(
         e.code === 1
           ? "定位被拒，請在網站權限允許位置後重試"
-          : "定位失敗，請確認 HTTPS、GPS 或手動選點",
-      ),
+          : e.code === 3
+            ? "定位逾時，請重試或手動選點"
+            : "定位失敗，請確認裝置定位已開啟",
+      );
+    },
   );
-  function locate() {
+  useEffect(() => {
+    if (map) locate(true);
+  }, [map]);
+  function locate(auto = false) {
+    setGpsError("");
+    if (!auto && !fire && !measure && !placing) Sel(undefined);
     focus.current = true;
     watch.locate();
   }
   function incident(p: P, name = "") {
+    focus.current = false;
     End(false);
     Path([]);
     F(p);
@@ -444,6 +456,12 @@ export default function App() {
   };
   const notice = (
     <>
+      {watch.pending && <div role="status">定位中，請允許位置存取</div>}
+      {gpsError && !fire && !placing && !measure && (
+        <div role="alert" className="red">
+          {gpsError}
+        </div>
+      )}
       {gps && (
         <div className={acc > 50 ? "red" : "sub"}>
           GPS ±{Math.ceil(acc)} m · {time} {acc > 50 && "誤差偏大"}
@@ -493,7 +511,6 @@ export default function App() {
                 else {
                   M("");
                   locate();
-                  Msg("取得定位後再按設定火場");
                 }
               }}
             >
@@ -842,9 +859,13 @@ export default function App() {
           </button>
         </form>
         <div className="flex gap-2">
-          <button className="flex-1" onClick={() => locate()}>
+          <button
+            className="flex-1"
+            aria-label="目前位置"
+            onClick={() => locate()}
+          >
             <LocateFixed color="#2563eb" />
-            目前位置
+            {watch.pending ? "定位中…" : gpsError ? "重新定位" : "目前位置"}
           </button>
           <button className="active flex-1" onClick={() => M(modes[1])}>
             <Flame />

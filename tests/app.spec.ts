@@ -111,14 +111,53 @@ for (const [name, width, height] of [
     await expect(p.locator("dialog")).toContainText("信義區");
   });
 }
-test("板橋台水資料與來源",async({page})=>{
- await page.goto("./",{waitUntil:"domcontentloaded"})
- await page.locator("header input").fill("25.014,121.463")
- await page.getByRole("button",{name:"搜尋",exact:true}).click()
- await page.getByText("確認設為火場").click()
- const first=page.locator("section article").first()
- await expect(first).toContainText("新北市板橋區")
- await expect(first).toContainText("台灣自來水公司")
- await first.getByText("定位").click()
- await expect(page.locator("dialog")).toContainText(/\d{22}/)
-})
+test("板橋台水資料與來源", async ({ page }) => {
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await page.locator("header input").fill("25.014,121.463");
+  await page.getByRole("button", { name: "搜尋", exact: true }).click();
+  await page.getByText("確認設為火場").click();
+  const first = page.locator("section article").first();
+  await expect(first).toContainText("新北市板橋區");
+  await expect(first).toContainText("台灣自來水公司");
+  await first.getByText("定位").click();
+  await expect(page.locator("dialog")).toContainText(/\d{22}/);
+});
+test("啟動自動定位與重新整理（模擬板橋）", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({
+    latitude: 25.014,
+    longitude: 121.463,
+    accuracy: 8,
+  });
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  for (let i = 0; i < 2; i++) {
+    if (i) await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator(".banner")).toContainText("GPS ±8 m");
+    await expect(page.locator(".banner")).toContainText("300 m");
+    await expect(page.locator("section article").first()).toContainText(
+      "板橋區",
+    );
+    await expect(page.locator(".leaflet-marker-icon").first()).toBeVisible();
+  }
+});
+test("延遲定位不帶走已設定火場", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (cb) => {
+      (window as any).fix = () =>
+        cb({
+          coords: { latitude: 25.0375, longitude: 121.5637, accuracy: 9 },
+          timestamp: Date.now(),
+        } as GeolocationPosition);
+    };
+  });
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".banner")).toContainText("定位中");
+  await page.locator("header input").fill("25.014,121.463");
+  await page.getByRole("button", { name: "搜尋", exact: true }).click();
+  await page.getByText("確認設為火場").click();
+  await page.evaluate(() => (window as any).fix());
+  await expect(page.locator(".banner")).toContainText("GPS ±9 m");
+  await expect(page.locator("section article").first()).toContainText("板橋區");
+  await page.waitForTimeout(500);
+  await expect(page.locator(".pin.fire")).toBeInViewport();
+});

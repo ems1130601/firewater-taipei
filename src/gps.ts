@@ -5,36 +5,46 @@ export function useGps(
   fail: PositionErrorCallback,
 ) {
   const id = useRef<number>(),
-    [running, run] = useState(false);
-  const cb = useRef(ok);
-  cb.current = ok;
+    generation = useRef(0);
+  const [running, run] = useState(false),
+    [pending, setPending] = useState(false);
+  const callbacks = useRef({ ok, fail });
+  callbacks.current = { ok, fail };
   function stop() {
+    generation.current++;
     if (id.current != null) navigator.geolocation.clearWatch(id.current);
     id.current = undefined;
     run(false);
+    setPending(false);
   }
   function locate() {
     stop();
+    const request = generation.current;
     const options = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
-    if (!navigator.geolocation) {
-      fail({ code: 2 } as GeolocationPositionError);
-      return;
+    const success: PositionCallback = (p) => {
+      if (request !== generation.current) return;
+      setPending(false);
+      callbacks.current.ok(p);
+    };
+    const error: PositionErrorCallback = (e) => {
+      if (request !== generation.current) return;
+      stop();
+      callbacks.current.fail(e);
+    };
+    setPending(true);
+    try {
+      if (track) {
+        run(true);
+        id.current = navigator.geolocation.watchPosition(
+          success,
+          error,
+          options,
+        );
+      } else navigator.geolocation.getCurrentPosition(success, error, options);
+    } catch {
+      error({ code: 2 } as GeolocationPositionError);
     }
-    if (track) {
-      run(true);
-      id.current = navigator.geolocation.watchPosition(
-        (p) => cb.current(p),
-        (e) => {
-          stop();
-          fail(e);
-        },
-        options,
-      );
-    } else navigator.geolocation.getCurrentPosition(ok, fail, options);
   }
-  useEffect(() => {
-    if (!track) stop();
-    return stop;
-  }, [track]);
-  return { locate, stop, running };
+  useEffect(() => stop, [track]);
+  return { locate, stop, running, pending };
 }
