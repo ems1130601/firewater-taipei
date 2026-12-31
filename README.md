@@ -33,10 +33,9 @@ npm.cmd run build
 npm.cmd run e2e
 ```
 本機 e2e 使用已安裝的桌面 Chrome。CI 使用 Playwright Chromium。詳 [測試報告](reports/tests.md) 和 docs 截圖。核心模組為 src/core.ts、Map.tsx、gps.ts、search.ts、hose.ts、offline.ts，App.tsx 負責整合。
-## 待確認後才公開
-尚未建立遠端。先確認程式授權、第三方授權、圖資署名與截圖公開範圍，再在 GitHub 建立空白 firewater-taipei 倉庫。改名須同步修改 vite.config.ts 和 playwright.config.ts。設定 Settings → Pages → Source 為 GitHub Actions，允許更新工作寫入 main 或按分支保護政策改採 PR。確認可公開後執行
-```powershell
-git remote add origin https://github.com/你的帳號/firewater-taipei.git
-git push -u origin main
-```
-Actions → Pages 核對部署結果，使用工作輸出的 HTTPS 網址驗證定位、重新整理、安裝與斷網開啟。每週一臺灣時間 04:23 排程檢查。官方網路限制或驗證失敗會阻止新發布。若已發布版本有誤，可對相應更新提交執行 git revert 後推送，並請使用者更新已下載區域。
+## GitHub Pages
+[開啟 FireWater](https://ems1130601.github.io/firewater-taipei/) · [部署紀錄](https://github.com/ems1130601/firewater-taipei/actions)
+
+網站透過 GitHub Actions 從 main 建置。請以最近一次 Pages 成功部署為準。複製專案時，請到 Settings → Pages 選 GitHub Actions，倉庫改名須同步修改 vite.config.ts 和 playwright.config.ts。每週一臺灣時間 04:23 排程檢查，官方網路限制或驗證失敗會阻止新資料發布。已下載區域須自行更新。
+
+程式碼公開供檢視，未另授開源授權。資料及圖資各依來源授權，詳見 LICENSE。
