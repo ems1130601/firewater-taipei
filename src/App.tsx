@@ -232,7 +232,10 @@ export default function App() {
       <p>
         {countScope} 筆 · 約 {(countScope * 0.0003).toFixed(2)} MB 儲存
       </p>
-      <p>下載全區欄位檔約 3.4 MB，裝置用量 {space}</p>
+      <p>
+        下載全區欄位檔約 {(meta.compactBytes / 1e6).toFixed(2)} MB，裝置用量{" "}
+        {space}
+      </p>
       <p>
         版本 {meta.version} · 官方更新日未提供 · 匯入 {meta.importedAt}
       </p>
@@ -570,7 +573,10 @@ export default function App() {
         eventHandlers={{
           dragend: (e) => {
             const p = e.target.getLatLng();
-            incident([p.lat, p.lng]);
+            if (measure) {
+              F([p.lat, p.lng]);
+              Address("");
+            } else incident([p.lat, p.lng]);
           },
         }}
       />
@@ -791,7 +797,9 @@ export default function App() {
             className="border-0 flex-col gap-0 p-0"
             onClick={() => M(modes[3])}
           >
-            <span className="online">{online ? "● 線上" : "○ 離線"}</span>
+            <span className={online ? "online" : "online disconnected"}>
+              {online ? "● 線上" : "○ 離線"}
+            </span>
             <small>
               {saving
                 ? "更新中"
@@ -1012,6 +1020,7 @@ export default function App() {
               {num("zoom", "預設縮放", 9, 19)}
               {filters}
               {layers}
+              <button onClick={() => M(modes[3])}>離線資料管理</button>
               {check("track", "下次定位持續追蹤")}
               {settings}
               <button

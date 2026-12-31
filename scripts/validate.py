@@ -10,4 +10,9 @@ for f in a:
  assert 120<h['longitude']<123 and 24<h['latitude']<26 and h['sourceUrl']==m['url']
  compact.append([h[k] for k in 'id originalId sheet area latitude longitude type remarks'.split()])
 (p/'points.json').write_text(json.dumps(compact,ensure_ascii=False,separators=(',',':')),'utf8')
+import hashlib
+content=(p/'points.json').read_bytes()
+m['digest']=hashlib.sha256(content).hexdigest()
+m['compactBytes']=len(content)
+(p/'metadata.json').write_text(json.dumps(m,ensure_ascii=False,separators=(',',':')),'utf8')
 print(len(a),'OK')

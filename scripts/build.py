@@ -8,9 +8,9 @@ license='政府資料開放授權條款'
 if '--fetch' in sys.argv:
  for path,link in [('raw.tmp',url),('page.tmp','https://data.gov.tw/dataset/128639'),('town.zip',boundary),('town.tmp','https://data.gov.tw/dataset/7441')]:
   subprocess.run(['curl','--retry','2','-fsSL',link,'-o',path],check=True)
- assert license in P('town.tmp').read_text('utf8')
+ assert license+'第1版' in P('town.tmp').read_text('utf8').replace('-','').replace(' ','')
 page=P('page.tmp').read_text('utf8')
-assert url in page and license in page and '第1版' in page
+assert url in page and license+'第1版' in page.replace('-','').replace(' ','')
 src='臺北自來水事業處'
 now=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
 version=hashlib.sha256(P('raw.tmp').read_bytes()+P('town.zip').read_bytes()).hexdigest()[:12]

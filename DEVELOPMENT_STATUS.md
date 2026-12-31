@@ -20,3 +20,6 @@
 
 ## 7
 Vitest 10/10、Chrome Playwright 4/4，詳 reports/tests.md。實機驗證未完成。
+
+## 8
+完成 Pages 及每週工作流程，兩份 YAML 解析成功。正式建置、子路徑、SW、版本校驗及複測通過。尚未授權公開，未實測遠端。

@@ -148,6 +148,7 @@ export default function MapView({ a }: { a: any }) {
     >
       {a.online && (
         <TileLayer
+          key={String(a.dark)}
           className={a.dark ? "night" : ""}
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'

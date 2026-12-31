@@ -1,16 +1,17 @@
 {
   "name": "firewater-taipei",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
     "test": "vitest run tests/core.test.ts",
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "node scripts/reports.mjs",
+    "e2e": "playwright test tests/app.spec.ts"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "description": "",
   "dependencies": {
     "@playwright/test": "^1.66.1",
@@ -38,5 +39,6 @@
     "vite-plugin-pwa": "^0.21.2",
     "vitest": "^2.1.9"
   },
-  "type": "module"
+  "type": "module",
+  "private": true
 }

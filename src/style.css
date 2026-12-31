@@ -93,6 +93,10 @@ header {
   font-weight: 850;
   letter-spacing: -0.8px;
 }
+.disconnected {
+  background: #fff1cb;
+  color: #92400e;
+}
 .logo {
   background: #b91c1c;
   color: white;
@@ -269,6 +273,10 @@ input {
   }
   .brand {
     font-size: 19px;
+  }
+  .disconnected {
+    background: #fff1cb;
+    color: #92400e;
   }
   .logo {
     width: 36px;

@@ -12,7 +12,13 @@ export async function load() {
     cache: "no-store",
   });
   if (!res.ok) throw Error();
-  const a: H[] = (await res.json()).map(decode);
+  const bytes = await res.arrayBuffer();
+  const digest = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    (n) => n.toString(16).padStart(2, "0"),
+  ).join("");
+  if (digest !== meta.digest) throw Error("版本不符");
+  const a: H[] = JSON.parse(new TextDecoder().decode(bytes)).map(decode);
   if (
     a.length !== meta.count ||
     a.some((h) => !(h.p[0] > 24 && h.p[0] < 26 && h.p[1] > 120 && h.p[1] < 123))
