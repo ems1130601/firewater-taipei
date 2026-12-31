@@ -17,3 +17,6 @@
 
 ## 6
 修正選單初始化順序後 TypeScript 與 PWA 建置成功，預快取 10 項。道路底圖不離線，待斷網驗證。
+
+## 7
+Vitest 10/10、Chrome Playwright 4/4，詳 reports/tests.md。實機驗證未完成。
