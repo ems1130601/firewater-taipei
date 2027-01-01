@@ -36,6 +36,6 @@ npm.cmd run e2e
 ## GitHub Pages
 [開啟 FireWater](https://ems1130601.github.io/firewater-taipei/) · [部署紀錄](https://github.com/ems1130601/firewater-taipei/actions)
 
-網站透過 GitHub Actions 從 main 建置。請以最近一次 Pages 成功部署為準。複製專案時，請到 Settings → Pages 選 GitHub Actions，倉庫改名須同步修改 vite.config.ts 和 playwright.config.ts。每週一臺灣時間 04:23 排程檢查，官方網路限制或驗證失敗會阻止新資料發布。已下載區域須自行更新。
+網站透過 GitHub Actions 從 main 建置。請以最近一次 Pages 成功部署為準。複製專案時，請到 Settings → Pages 選 GitHub Actions，倉庫改名須同步修改 vite.config.ts 和 playwright.config.ts。每年1月1日臺灣時間 04:23 排程檢查（亦可手動執行），官方網路限制或驗證失敗會阻止新資料發布。已下載區域須自行更新。
 
 程式碼公開供檢視，未另授開源授權。資料及圖資各依來源授權，詳見 LICENSE。
