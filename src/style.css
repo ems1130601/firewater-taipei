@@ -380,4 +380,93 @@ section article label {
 button:disabled {
   opacity: 0.5;
 }
-dialog{overflow-wrap:anywhere}
+dialog {
+  overflow-wrap: anywhere;
+}
+.sheet-head,
+.sheet-alert,
+.mobile-info,
+dialog .mobile-key {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 550px) and (max-width: 960px) {
+  .map .banner,
+  .map .legend,
+  #sheet-content h2.grow {
+    display: none;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 12px;
+  }
+  section:not(.open) #sheet-content {
+    display: none;
+  }
+  #sheet-content {
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    padding-bottom: 8px;
+  }
+  .sheet-head,
+  .sheet-toggle,
+  .mobile-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .sheet-toggle {
+    flex: 1;
+    min-height: 50px;
+    background: transparent;
+    border: none;
+    padding: 0 3px;
+  }
+  .sheet-toggle strong {
+    margin-right: auto;
+    font-size: 16px;
+  }
+  .sheet-toggle small {
+    font-size: 13px;
+  }
+  .sheet-alert:not(:empty) {
+    display: block;
+    color: var(--red);
+    font-size: 12px;
+    padding-bottom: 4px;
+  }
+  .mobile-info {
+    justify-content: space-between;
+  }
+  dialog .mobile-key {
+    display: block;
+  }
+  #sheet-content > .flex:first-of-type {
+    justify-content: space-between;
+  }
+  #sheet-content > .mobile-info + div {
+    justify-content: space-between;
+  }
+  @media (min-height: 551px) {
+    section.open {
+      max-height: min(46dvh, calc(100dvh - 395px));
+    }
+  }
+  @media (max-height: 550px) {
+    main {
+      grid-template: "top map" auto "list map" minmax(
+          0,
+          1fr
+        ) "nav map" auto / 330px 1fr;
+    }
+    section:not(.open) {
+      align-self: start;
+    }
+    .sheet-toggle {
+      min-height: 44px;
+    }
+  }
+}

@@ -30,8 +30,24 @@ for (const [name, width, height] of [
         await p.screenshot({ path: "docs/" + n + ".png" });
       };
     await p.goto("./", { waitUntil: "domcontentloaded" });
+    await expect(p.locator("article").first()).toBeAttached();
+    if (width <= 760) {
+      const toggle = p.locator(".sheet-toggle");
+      await expect(p.locator(".banner")).toBeHidden();
+      await expect(p.locator(".legend")).toBeHidden();
+      await expect(p.locator(".radii")).toBeHidden();
+      const height = (await p.locator(".map").boundingBox())!.height;
+      await shot(name);
+      await toggle.click();
+      await expect(p.locator(".radii")).toBeVisible();
+      expect((await p.locator(".map").boundingBox())!.height).toBeLessThan(
+        height,
+      );
+      await toggle.click();
+      await expect(p.locator("#sheet-content")).toBeHidden();
+      await toggle.click();
+    } else await shot(name);
     await expect(p.locator("article").first()).toBeVisible();
-    await shot(name);
     const distances = await p.locator("article .text-xl").allTextContents();
     expect(distances.map(parseFloat)).toEqual(
       distances.map(parseFloat).sort((a, b) => a - b),
@@ -81,6 +97,7 @@ for (const [name, width, height] of [
       .click({ position: { x: 155, y: 185 }, force: true });
     await expect(p.locator(".banner")).toContainText("火場中心");
     await shot("incident");
+    await p.locator(".sheet-toggle").click();
     await click("水帶");
     await p.waitForTimeout(350);
     await p
@@ -100,8 +117,9 @@ for (const [name, width, height] of [
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await c.setOffline(true);
     await p.reload({ waitUntil: "domcontentloaded" });
-    await expect(p.locator("article").first()).toBeVisible();
+    await expect(p.locator("article").first()).toBeAttached();
     await shot("offline");
+    await p.locator(".sheet-toggle").click();
     await p.locator("header input").fill("4544B-92");
     await click("搜尋");
     await expect(p.locator("dialog")).toContainText("信義區");

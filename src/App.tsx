@@ -451,6 +451,7 @@ export default function App() {
   }
   const manual = () => {
     M("");
+    O(false);
     Place(true);
     Measure(false);
   };
@@ -553,6 +554,7 @@ export default function App() {
                 onClick={() => {
                   map?.setView(p, 18);
                   M("");
+                  O(false);
                   Place(true);
                 }}
               >
@@ -636,7 +638,7 @@ export default function App() {
     Path([h.p]);
     End(!!fire);
     M("");
-    O(false);
+    O(true);
     if (fire) map?.fitBounds([h.p, fire], { padding: [55, 55], maxZoom: 18 });
     else map?.setView(h.p, 18);
   }
@@ -737,6 +739,7 @@ export default function App() {
   );
   useEffect(() => {
     document.querySelector("section")?.scrollTo(0, 0);
+    document.getElementById("sheet-content")?.scrollTo(0, 0);
   }, [measure, fire, s.r, s.t, district]);
   const version = fallback
     ? Array.from(new Set(packs.map((p) => p.version))).join("、") || "未下載"
@@ -922,107 +925,153 @@ export default function App() {
         </div>
       </div>
       <section className={open ? "open" : ""}>
-        <div className="flex items-center gap-2">
-          <h2 className="grow">
-            {measure ? "水帶佈線" : "附近消防栓"}{" "}
-            <span className="red">{!measure && list.length}</span>
-          </h2>
-          <small>{measure ? "平面估算" : "直線距離"}</small>
-          <button onClick={() => M("篩選")}>
-            <SlidersHorizontal />
-            {s.t || "篩選"}
-          </button>
+        <div className="sheet-head">
           <button
-            className="mobile"
-            aria-label="展開收合"
+            className="sheet-toggle"
+            aria-expanded={open}
+            aria-controls="sheet-content"
             onClick={() => O(!open)}
           >
+            <strong>
+              {measure ? "水帶佈線" : "附近消防栓"}{" "}
+              {!measure && <span className="red">{list.length}</span>}
+            </strong>
+            <small>
+              {measure
+                ? summary
+                : (fire ? "火場 · " : gps ? "" : "預設 · ") + s.r + " m"}
+            </small>
             {open ? <ChevronDown /> : <ChevronUp />}
           </button>
+          {placing && <button onClick={() => Place(false)}>取消選點</button>}
         </div>
-        {measure ? (
-          panel
-        ) : (
-          <>
-            <div className="flex gap-1 radii my-2">
-              {[50, 100, 200, 300, 500, 1000].map((r) => (
-                <button
-                  key={r}
-                  className={r === s.r ? "active" : ""}
-                  onClick={() => set({ r })}
-                >
-                  {r === 1000 ? "1 km" : r + "m"}
-                </button>
-              ))}
-            </div>
-            <small>雙北 41 區有紀錄，不保證完整 · 未確認堪用狀態</small>
-            {!list.length && (
-              <p>
-                {rows.length
-                  ? "請擴大半徑或調整篩選。資料可能缺漏，查無紀錄不代表現場沒有水源。"
-                  : "尚未取得資料"}
-              </p>
-            )}
-            {list.slice(0, max).map(({ h, d }, i) => (
-              <article
-                key={h.id}
-                style={sel === h ? { borderColor: "#b91c1c" } : {}}
-              >
-                <button
-                  className="w-full border-0 justify-start p-0"
-                  onClick={() => pick(h)}
-                >
-                  <span className="sub">#{i + 1}</span>
-                  <span className="text-xl">{d.toFixed(0)} m</span>
-                  <small>{dir(center, h.p)}</small>
-                  <span
-                    className="grow text-right"
-                    style={{ overflowWrap: "anywhere", minWidth: 0 }}
-                  >
-                    {h.warn ? "⚠ " : ""}
-                    {h.sheet ? label(h) : "…" + label(h).slice(-8)}
-                  </span>
-                  <span
-                    className={
-                      h.type === "underground"
-                        ? "text-blue-600"
-                        : h.type === "unknown"
-                          ? "sub"
-                          : "red"
-                    }
-                  >
-                    {kind(h)}
-                  </span>
-                </button>
-                <div>{h.area} · 門牌未提供</div>
-                <small>{sourceName(h)} · 更新日未提供 · 堪用未確認</small>
-                <div className="flex gap-2 mt-2">
-                  <button className="flex-1" onClick={() => pick(h)}>
-                    <MapPin />
-                    定位
-                  </button>
+        <div className="sheet-alert">
+          {placing ? (
+            "點選地圖設定火場"
+          ) : !fire && !measure && gpsError ? (
+            <span role="alert">{gpsError}</span>
+          ) : gps && acc > 50 ? (
+            "GPS 誤差偏大 ±" + Math.ceil(acc) + " m"
+          ) : null}
+          {msg && <button onClick={() => Msg("")}>{msg} ×</button>}
+        </div>
+        <div id="sheet-content">
+          <div className="mobile-info">
+            <small>
+              {placing
+                ? "選點中"
+                : fire
+                  ? "火場中心"
+                  : gps
+                    ? "目前位置"
+                    : "預設中心 · 臺北市政府"}
+              　{fmt(center)}
+              {(!online || tile) && " · 無道路底圖"}
+              {gps && (
+                <>
+                  <br />
+                  GPS ±{Math.ceil(acc)} m · {time}
+                </>
+              )}
+              {!online && !list.length && " · 目前區域可能未下載"}
+            </small>
+            {watch.running && <button onClick={watch.stop}>停止追蹤</button>}
+          </div>
+          <div className="flex items-center gap-2">
+            <h2 className="grow">
+              {measure ? "水帶佈線" : "附近消防栓"}{" "}
+              <span className="red">{!measure && list.length}</span>
+            </h2>
+            <small>{measure ? "平面估算" : "直線距離"}</small>
+            <button onClick={() => M("篩選")}>
+              <SlidersHorizontal />
+              {s.t || "篩選"}
+            </button>
+          </div>
+          {measure ? (
+            panel
+          ) : (
+            <>
+              <div className="flex gap-1 radii my-2">
+                {[50, 100, 200, 300, 500, 1000].map((r) => (
                   <button
-                    className="flex-1"
-                    onClick={() => {
-                      Sel(h);
-                      M("導航");
-                    }}
+                    key={r}
+                    className={r === s.r ? "active" : ""}
+                    onClick={() => set({ r })}
                   >
-                    <Navigation />
-                    導航
+                    {r === 1000 ? "1 km" : r + "m"}
                   </button>
-                  <button className="flex-1" onClick={() => start(h)}>
-                    <Ruler />
-                    水帶
+                ))}
+              </div>
+              <small>雙北 41 區有紀錄，不保證完整 · 未確認堪用狀態</small>
+              {!list.length && (
+                <p>
+                  {rows.length
+                    ? "請擴大半徑或調整篩選。資料可能缺漏，查無紀錄不代表現場沒有水源。"
+                    : "尚未取得資料"}
+                </p>
+              )}
+              {list.slice(0, max).map(({ h, d }, i) => (
+                <article
+                  key={h.id}
+                  style={sel === h ? { borderColor: "#b91c1c" } : {}}
+                >
+                  <button
+                    className="w-full border-0 justify-start p-0"
+                    onClick={() => pick(h)}
+                  >
+                    <span className="sub">#{i + 1}</span>
+                    <span className="text-xl">{d.toFixed(0)} m</span>
+                    <small>{dir(center, h.p)}</small>
+                    <span
+                      className="grow text-right"
+                      style={{ overflowWrap: "anywhere", minWidth: 0 }}
+                    >
+                      {h.warn ? "⚠ " : ""}
+                      {h.sheet ? label(h) : "…" + label(h).slice(-8)}
+                    </span>
+                    <span
+                      className={
+                        h.type === "underground"
+                          ? "text-blue-600"
+                          : h.type === "unknown"
+                            ? "sub"
+                            : "red"
+                      }
+                    >
+                      {kind(h)}
+                    </span>
                   </button>
-                </div>
-              </article>
-            ))}
-            {max < list.length && (
-              <button onClick={() => N(max + 20)}>查看更多</button>
-            )}
-          </>
-        )}
+                  <div>{h.area} · 門牌未提供</div>
+                  <small>{sourceName(h)} · 更新日未提供 · 堪用未確認</small>
+                  <div className="flex gap-2 mt-2">
+                    <button className="flex-1" onClick={() => pick(h)}>
+                      <MapPin />
+                      定位
+                    </button>
+                    <button
+                      className="flex-1"
+                      onClick={() => {
+                        Sel(h);
+                        M("導航");
+                      }}
+                    >
+                      <Navigation />
+                      導航
+                    </button>
+                    <button className="flex-1" onClick={() => start(h)}>
+                      <Ruler />
+                      水帶
+                    </button>
+                  </div>
+                </article>
+              ))}
+              {max < list.length && (
+                <button onClick={() => N(max + 20)}>查看更多</button>
+              )}
+            </>
+          )}
+        </div>
       </section>
       <nav>
         {[MapPinned, Flame, Ruler, Download, Settings].map((Icon, i) => (
@@ -1048,7 +1097,12 @@ export default function App() {
       </nav>
       {modal && (
         <Modal key={modal} title={modal} close={() => M("")}>
-          {modal === "圖層" && layers}
+          {modal === "圖層" && (
+            <>
+              <p className="mobile-key">下　地下式　　上　地上式　　⚠ 待核對</p>
+              {layers}
+            </>
+          )}
           {modal === "篩選" && filters}
           {modal === modes[4] && (
             <>
@@ -1177,3 +1231,4 @@ export default function App() {
     </main>
   );
 }
+
